@@ -1,0 +1,41 @@
+# Docker Compose for Legacy Tauri App
+# Note: This is primarily for building the app in CI/CD
+# Running the desktop app in Docker requires X11 forwarding
+
+services:
+  # Build service - creates the Tauri binary
+  build:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: builder
+    container_name: confetti-legacy-build
+    volumes:
+      - ./dist-docker:/app/src-tauri/target/release:rw
+    command: >
+      sh -c "cp /app/src-tauri/target/release/confetti /app/src-tauri/target/release/confetti-linux-x86_64 2>/dev/null || true"
+
+  # Development service - for frontend development only
+  # The Tauri backend must be run locally
+  frontend-dev:
+    image: node:22-alpine
+    container_name: confetti-legacy-frontend-dev
+    working_dir: /app
+    ports:
+      - "1420:1420"
+    volumes:
+      - .:/app
+      - /app/node_modules
+    command: sh -c "npm ci && npm run dev"
+    environment:
+      - NODE_ENV=development
+
+  # Test runner
+  test:
+    image: node:22-alpine
+    container_name: confetti-legacy-test
+    working_dir: /app
+    volumes:
+      - .:/app
+      - /app/node_modules
+    command: sh -c "npm ci && npm test"

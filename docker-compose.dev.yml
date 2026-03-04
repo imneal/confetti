@@ -1,0 +1,46 @@
+services:
+  # Backend API service - Development mode with hot reload
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+    container_name: confetti-backend-dev
+    ports:
+      - "3001:3001"
+    environment:
+      - RUST_LOG=debug
+    volumes:
+      - ./backend:/app
+      - backend-target:/app/target
+      - backend-cargo-registry:/usr/local/cargo/registry
+    networks:
+      - confetti-network-dev
+
+  # Frontend service - Development mode with hot reload
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    container_name: confetti-frontend-dev
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=development
+      - API_URL=http://backend:3001
+    volumes:
+      - ./frontend/src:/app/src
+      - ./frontend/public:/app/public
+      - ./frontend/index.html:/app/index.html
+      - ./frontend/vite.config.ts:/app/vite.config.ts
+    depends_on:
+      - backend
+    networks:
+      - confetti-network-dev
+
+networks:
+  confetti-network-dev:
+    driver: bridge
+
+volumes:
+  backend-target:
+  backend-cargo-registry:
